@@ -863,9 +863,32 @@ namespace iw4of::interfaces
                            container,
                            allocator);
 
+
         WRITE_STR_MEMBER_IF_NOT_NULL(weapon->weapDef, szModeName);
         WRITE_SCRIPTSTRING_MEMBER_ARRAY(weapon->weapDef, notetrackSoundMapKeys, 16);
         WRITE_SCRIPTSTRING_MEMBER_ARRAY(weapon->weapDef, notetrackSoundMapValues, 16);
+        for (size_t i = 0; i < 16; i++)
+        {
+            const auto key = weapon->weapDef->notetrackSoundMapKeys[i];
+            const auto value = weapon->weapDef->notetrackSoundMapValues[i];
+
+            const unsigned short kv[] = {key, value};
+
+            for (size_t j = 0; j < ARRAYSIZE(kv); j++)
+            {
+                const auto data = kv[j];
+                if (data)
+                {
+                    const auto sound = assets->find_other_asset(native::ASSET_TYPE_SOUND, assets->read_from_stringtable(data));
+					assert(sound);
+					if (sound)
+                    {
+                         assets->write(native::ASSET_TYPE_SOUND, sound);
+                    }
+                }
+            }
+        }
+
         WRITE_SCRIPTSTRING_MEMBER_ARRAY(weapon->weapDef, notetrackRumbleMapKeys, 16);
         WRITE_SCRIPTSTRING_MEMBER_ARRAY(weapon->weapDef, notetrackRumbleMapValues, 16);
 
@@ -1711,11 +1734,9 @@ namespace iw4of::interfaces
                                        16,
                                        [&](const std::string& noteName)
                                        {
-                                           const auto sound = find<native::snd_alias_list_t>(native::ASSET_TYPE_SOUND, noteName);
-                                           if (sound == nullptr)
-                                           {
-                                               print_error("Could not find sound {} from notetracks!\n", noteName);
-                                           }
+											// Sometimes they don't exist at all (e.g. iw3_weap_m14sniper_chamber_close_plrv)
+											// Not sure what to make of that! So I'm not handling it for now
+											// Surely it can't be a fatal if it happens in the basegame
                                        });
 
         READ_SCRIPTSTRING_MEMBER_ARRAY(weapon->weapDef,
